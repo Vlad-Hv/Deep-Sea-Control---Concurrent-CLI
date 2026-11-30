@@ -3,17 +3,19 @@ package types
 import "time"
 
 type Sum struct {
+	ID           int
 	Measurements []int
 	HandleTime   time.Duration
 	WaitTime     time.Duration
+	Status       string
 }
 
-func (s Sum) Handle() int {
+func (s Sum) Handle() (int, error) {
 	var sum int
 	for _, measurement := range s.Measurements {
 		sum += measurement
 	}
-	return sum
+	return sum, nil
 }
 
 func ModifySumTask(numbers []int, handleTime int, limitTime int) Sum {

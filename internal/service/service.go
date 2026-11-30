@@ -28,10 +28,14 @@ func (s Service) AddTask(task tasks.Task) error {
 		}
 	}
 
-	err := s.TaskStorage.SaveTask(ID, task)
+	err := s.TaskStorage.SaveTask(ID, &task)
 	if err != nil {
 		return err
 	}
 
 	return nil
+}
+
+func (s Service) Tasks() storage.TaskStorage {
+	return s.TaskStorage
 }

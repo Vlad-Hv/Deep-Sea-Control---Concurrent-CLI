@@ -1,5 +1,5 @@
 package tasks
 
 type Task interface {
-	Handle() int
+	Handle() (int, error)
 }

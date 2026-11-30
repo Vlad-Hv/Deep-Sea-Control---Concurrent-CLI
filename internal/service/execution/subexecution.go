@@ -2,9 +2,12 @@ package execution
 
 import (
 	"control/internal/service"
+	"control/internal/service/tasks"
 	"control/internal/service/tasks/types"
+	process "control/internal/service/workingprocess"
 	"control/internal/ui"
 	"fmt"
+	"sync"
 )
 
 func Save(s *service.Service) error {
@@ -53,4 +56,13 @@ func Save(s *service.Service) error {
 		return errIncorrectOption
 	}
 	return nil
+}
+
+func Work(s *service.Service) {
+	tasks := make(chan tasks.Task)
+	var wg sync.WaitGroup
+	taskList := s.Tasks()
+	wg.Go(func() {
+		process.Sender(tasks, taskList)
+	})
 }

@@ -28,6 +28,8 @@ func Start(s *service.Service) {
 				continue
 			}
 
+		case 2:
+			//work
 		default:
 			ui.IncorrectOption()
 		}
