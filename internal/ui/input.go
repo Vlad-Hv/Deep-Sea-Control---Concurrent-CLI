@@ -62,7 +62,7 @@ func SaveMeasurementsInfo() ([]int, int, int, error) {
 	}
 
 	parts := strings.Fields(input)
-	numbers := make([]int, len(parts))
+	numbers := make([]int, 0, len(parts))
 	for _, part := range parts {
 		number, err := strconv.Atoi(part)
 		if err != nil {

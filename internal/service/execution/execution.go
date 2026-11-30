@@ -27,6 +27,9 @@ func Start(s *service.Service) {
 				fmt.Println(err)
 				continue
 			}
+
+		default:
+			ui.IncorrectOption()
 		}
 	}
 }

@@ -12,12 +12,20 @@ func Menu() {
 	fmt.Println("6. Exit")
 }
 
+func IncorrectOption() {
+	fmt.Println("incorrect option")
+}
+
 func Exit() {
 	fmt.Println("You left the programm")
 }
 
 func AddSuccess() {
 	fmt.Println("Task added succesfully!")
+}
+
+func getNumbers() {
+	fmt.Print("Enter please numbers without ',':")
 }
 
 func askMenuOption() {

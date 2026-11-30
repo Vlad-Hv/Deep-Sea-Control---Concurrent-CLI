@@ -30,7 +30,7 @@ func Save(s *service.Service) error {
 		}
 
 		ui.AddSuccess()
-		//fmt.Println(s.TaskStorage)
+		fmt.Println(s.TaskStorage)
 	case 2:
 		numbers, handleTime, limitTime, err := ui.SaveMeasurementsInfo()
 		if err != nil {
@@ -48,7 +48,7 @@ func Save(s *service.Service) error {
 		}
 
 		ui.AddSuccess()
-
+		fmt.Println(s.TaskStorage)
 	default:
 		return errIncorrectOption
 	}
