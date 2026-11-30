@@ -1,0 +1,41 @@
+package ui
+
+import "fmt"
+
+func Menu() {
+	fmt.Println("=== DEEP SEA CONTROL ===")
+	fmt.Println("1. Add task")
+	fmt.Println("2. Start processing")
+	fmt.Println("3. Show task status")
+	fmt.Println("4. Cancel task")
+	fmt.Println("5. Show mission report")
+	fmt.Println("6. Exit")
+}
+
+func Exit() {
+	fmt.Println("You left the programm")
+}
+
+func AddSuccess() {
+	fmt.Println("Task added succesfully!")
+}
+
+func askMenuOption() {
+	fmt.Print("Choose the option: ")
+}
+
+func askSaveType() {
+	fmt.Print("===Task Type===\n1. Analyze message\n2. Calculate measurements\n")
+}
+
+func askSaveMessageInfo() {
+	fmt.Print("Enter message please: ")
+}
+
+func askHandleTime() {
+	fmt.Print("Well, enter please artificial handle time: ")
+}
+
+func askLimitTime() {
+	fmt.Print("Well, enter please limit time: ")
+}

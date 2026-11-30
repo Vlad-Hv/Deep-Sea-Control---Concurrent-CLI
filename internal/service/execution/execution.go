@@ -1,0 +1,32 @@
+package execution
+
+import (
+	"control/internal/service"
+	"control/internal/ui"
+	"fmt"
+)
+
+func Start(s *service.Service) {
+	for {
+		ui.Menu()
+		option, err := ui.MenuOption()
+
+		if err != nil {
+			fmt.Println(err)
+			continue
+		}
+
+		if option == 6 {
+			ui.Exit()
+			return
+		}
+		switch option {
+		case 1:
+			err = Save(s)
+			if err != nil {
+				fmt.Println(err)
+				continue
+			}
+		}
+	}
+}
