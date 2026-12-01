@@ -29,7 +29,8 @@ func Start(s *service.Service) {
 			}
 
 		case 2:
-			//work
+			status := work(s)
+			ui.PrintStatus(status)
 		default:
 			ui.IncorrectOption()
 		}

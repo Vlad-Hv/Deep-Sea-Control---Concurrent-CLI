@@ -33,7 +33,6 @@ func Save(s *service.Service) error {
 		}
 
 		ui.AddSuccess()
-		fmt.Println(s.TaskStorage)
 	case 2:
 		numbers, handleTime, limitTime, err := ui.SaveMeasurementsInfo()
 		if err != nil {
@@ -51,18 +50,27 @@ func Save(s *service.Service) error {
 		}
 
 		ui.AddSuccess()
-		fmt.Println(s.TaskStorage)
 	default:
 		return errIncorrectOption
 	}
 	return nil
 }
 
-func Work(s *service.Service) {
-	tasks := make(chan tasks.Task)
+func work(s *service.Service) string {
+	var status string
+	tasks := make(chan *tasks.Task)
+	IDch := make(chan int)
 	var wg sync.WaitGroup
 	taskList := s.Tasks()
 	wg.Go(func() {
-		process.Sender(tasks, taskList)
+		process.Sender(tasks, taskList, IDch)
 	})
+
+	wg.Go(func() {
+		process.Process(s, tasks, IDch)
+	})
+
+	wg.Wait()
+	status = "All done"
+	return status
 }

@@ -24,6 +24,10 @@ func AddSuccess() {
 	fmt.Println("Task added succesfully!")
 }
 
+func PrintStatus(status string) {
+	fmt.Println(status)
+}
+
 func getNumbers() {
 	fmt.Print("Enter please numbers without ',':")
 }

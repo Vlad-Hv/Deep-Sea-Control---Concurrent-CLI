@@ -2,17 +2,20 @@ package service
 
 import (
 	"control/internal/service/tasks"
+	"control/internal/service/tasks/types"
 	"control/internal/storage"
 	"math/rand"
 )
 
 type Service struct {
-	TaskStorage storage.TaskStorage
+	TaskStorage   storage.TaskStorage
+	ResultStorage storage.ResultStorage
 }
 
-func NewService(s storage.TaskStorage) *Service {
+func NewService(ts storage.TaskStorage, rs storage.ResultStorage) *Service {
 	return &Service{
-		TaskStorage: s,
+		TaskStorage:   ts,
+		ResultStorage: rs,
 	}
 }
 
@@ -38,4 +41,13 @@ func (s Service) AddTask(task tasks.Task) error {
 
 func (s Service) Tasks() storage.TaskStorage {
 	return s.TaskStorage
+}
+
+func (s *Service) SaveResult(r types.Result) error {
+	err := s.ResultStorage.SaveResult(r)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }

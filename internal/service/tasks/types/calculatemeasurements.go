@@ -21,6 +21,7 @@ func (s Sum) Handle() (int, error) {
 func ModifySumTask(numbers []int, handleTime int, limitTime int) Sum {
 	return Sum{
 		Measurements: numbers,
+		Status:       "created",
 		HandleTime:   time.Duration(handleTime) * time.Millisecond,
 		WaitTime:     time.Duration(limitTime) * time.Millisecond,
 	}

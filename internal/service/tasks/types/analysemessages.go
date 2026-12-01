@@ -22,6 +22,7 @@ func (a AnaliseMessages) Handle() (int, error) {
 func ModifyMessagesTask(message string, handleTime, limitTime int) AnaliseMessages {
 	return AnaliseMessages{
 		Message:    message,
+		Status:     "created",
 		HandleTime: time.Duration(handleTime) * time.Millisecond,
 		WaitTime:   time.Duration(limitTime) * time.Millisecond,
 	}
