@@ -6,17 +6,23 @@ import (
 )
 
 type AnaliseMessages struct {
-	ID         int
-	Message    string
-	HandleTime time.Duration
-	WaitTime   time.Duration
-	Status     string
+	ID      int
+	Message string
+	Time
 }
 
-func (a AnaliseMessages) Handle() (int, error) {
+func (a *AnaliseMessages) Handle() (int, error) {
 	words := strings.Fields(a.Message)
 	wordSum := len(words)
 	return wordSum, nil
+}
+
+func (a AnaliseMessages) ReturnStatus() string {
+	return a.Status
+}
+
+func (a *AnaliseMessages) MarkAs(status string) {
+	a.Status = status
 }
 
 func ModifyMessagesTask(message string, handleTime, limitTime int) AnaliseMessages {

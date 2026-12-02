@@ -19,7 +19,7 @@ func NewService(ts storage.TaskStorage, rs storage.ResultStorage) *Service {
 	}
 }
 
-func (s Service) AddTask(task tasks.Task) error {
+func (s *Service) AddTask(task tasks.Task) error {
 	var ID int
 
 	for {
@@ -39,8 +39,8 @@ func (s Service) AddTask(task tasks.Task) error {
 	return nil
 }
 
-func (s Service) Tasks() storage.TaskStorage {
-	return s.TaskStorage
+func (s *Service) Tasks() *storage.TaskStorage {
+	return &s.TaskStorage
 }
 
 func (s *Service) SaveResult(r types.Result) error {
@@ -50,4 +50,8 @@ func (s *Service) SaveResult(r types.Result) error {
 	}
 
 	return nil
+}
+
+func (s *Service) TasksStatus() (map[int]string, error) {
+	return s.TaskStorage.TasksStatus()
 }

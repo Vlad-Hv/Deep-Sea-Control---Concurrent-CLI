@@ -2,7 +2,6 @@ package process
 
 import (
 	"control/internal/service/tasks"
-	"control/internal/service/tasks/types"
 	"errors"
 )
 
@@ -11,17 +10,10 @@ var (
 )
 
 func validateTask(task tasks.Task) error {
-	analyseTask, ok := task.(types.AnaliseMessages)
-	if ok {
-		if analyseTask.Status != "created" {
-			return errTaskInProccess
-		}
-	} else {
-		sumTask := task.(types.Sum)
-		if sumTask.Status != "created" {
-			return errTaskInProccess
-		}
-	}
+	status := task.ReturnStatus()
 
+	if status != "created" {
+		return errTaskInProccess
+	}
 	return nil
 }

@@ -28,7 +28,7 @@ func Save(s *service.Service) error {
 		}
 		task := types.ModifyMessagesTask(message, handleTime, limitTime)
 
-		if err = s.AddTask(task); err != nil {
+		if err = s.AddTask(&task); err != nil {
 			return err
 		}
 
@@ -45,7 +45,7 @@ func Save(s *service.Service) error {
 
 		task := types.ModifySumTask(numbers, handleTime, limitTime)
 
-		if err = s.AddTask(task); err != nil {
+		if err = s.AddTask(&task); err != nil {
 			return nil
 		}
 
@@ -62,6 +62,12 @@ func work(s *service.Service) string {
 	IDch := make(chan int)
 	var wg sync.WaitGroup
 	taskList := s.Tasks()
+
+	if err := validateWork(taskList); err != nil {
+		status = "task list is empty"
+		return status
+	}
+
 	wg.Go(func() {
 		process.Sender(tasks, taskList, IDch)
 	})
@@ -73,4 +79,8 @@ func work(s *service.Service) string {
 	wg.Wait()
 	status = "All done"
 	return status
+}
+
+func taskStatus(s *service.Service) error {
+
 }

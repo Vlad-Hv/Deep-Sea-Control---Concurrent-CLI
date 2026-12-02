@@ -5,17 +5,23 @@ import "time"
 type Sum struct {
 	ID           int
 	Measurements []int
-	HandleTime   time.Duration
-	WaitTime     time.Duration
-	Status       string
+	Time
 }
 
-func (s Sum) Handle() (int, error) {
+func (s *Sum) Handle() (int, error) {
 	var sum int
 	for _, measurement := range s.Measurements {
 		sum += measurement
 	}
 	return sum, nil
+}
+
+func (s *Sum) ReturnStatus() string {
+	return s.Status
+}
+
+func (s *Sum) MarkAs(status string) {
+	s.Status = status
 }
 
 func ModifySumTask(numbers []int, handleTime int, limitTime int) Sum {
