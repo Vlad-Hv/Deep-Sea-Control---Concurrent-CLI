@@ -40,29 +40,18 @@ func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch cha
 
 func processing(task *tasks.Task, ID int) types.Result {
 	var result types.Result
-	markAs(task, "running")
+	(*task).MarkAs("running")
 	result.ID = ID
 	amount, err := (*task).Handle()
 	result.Result = amount
 	if err != nil {
 		result.Status = "done with error"
-		markAs(task, "error")
+		(*task).MarkAs("error")
 		return result
 
 	}
 	result.Status = "done"
-	markAs(task, "done")
+	(*task).MarkAs("done")
 
 	return result
-}
-
-func markAs(task *tasks.Task, resultStatus string) {
-	analyseTask, ok := (*task).(*types.AnaliseMessages)
-
-	if ok {
-		analyseTask.Status = resultStatus
-	} else {
-		sumTask := (*task).(*types.Sum)
-		sumTask.Status = resultStatus
-	}
 }

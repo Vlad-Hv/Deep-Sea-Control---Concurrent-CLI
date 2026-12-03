@@ -48,7 +48,6 @@ func Save(s *service.Service) error {
 		if err = s.AddTask(&task); err != nil {
 			return nil
 		}
-
 		ui.AddSuccess()
 	default:
 		return errIncorrectOption
@@ -82,5 +81,10 @@ func work(s *service.Service) string {
 }
 
 func taskStatus(s *service.Service) error {
-
+	conditions, err := s.TasksStatus()
+	if err != nil {
+		return err
+	}
+	ui.PrintTasksStatus(conditions)
+	return nil
 }

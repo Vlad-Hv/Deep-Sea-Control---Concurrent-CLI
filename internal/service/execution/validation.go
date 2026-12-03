@@ -11,12 +11,20 @@ var (
 )
 
 func validateWork(taskList *storage.TaskStorage) error {
+	var checker int
 	taskList.Mu.RLock()
 	defer taskList.Mu.RUnlock()
 	if len(taskList.Tasks) == 0 {
 		return errNoTask
 	}
+	for _, task := range taskList.Tasks {
+		if ((*task).ReturnStatus()) == "created" {
+			checker++
+		}
+	}
 
-	//make checking tasks status
+	if checker == 0 {
+		return errNoTask
+	}
 	return nil
 }

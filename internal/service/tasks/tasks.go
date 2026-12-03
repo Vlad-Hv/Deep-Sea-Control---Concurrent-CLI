@@ -2,6 +2,6 @@ package tasks
 
 type Task interface {
 	Handle() (int, error)
-	//markAs
+	MarkAs(string)
 	ReturnStatus() string
 }

@@ -28,6 +28,13 @@ func PrintStatus(status string) {
 	fmt.Println(status)
 }
 
+func PrintTasksStatus(tasksStatus map[int]string) {
+	fmt.Println("===Tasks Status===")
+	for ID, task := range tasksStatus {
+		fmt.Printf("%v: %v\n", ID, task)
+	}
+}
+
 func getNumbers() {
 	fmt.Print("Enter please numbers without ',':")
 }

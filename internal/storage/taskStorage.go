@@ -18,6 +18,8 @@ func CreateTaskStorage() TaskStorage {
 }
 
 func (s *TaskStorage) SaveTask(ID int, task *tasks.Task) error {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
 	s.Tasks[ID] = task
 	return nil
 }
