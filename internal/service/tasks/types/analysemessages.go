@@ -21,6 +21,10 @@ func (a AnaliseMessages) ReturnStatus() string {
 	return a.Status
 }
 
+func (a AnaliseMessages) ReturnLimitTime() time.Duration {
+	return a.WaitTime
+}
+
 func (a *AnaliseMessages) MarkAs(status string) {
 	a.Status = status
 }

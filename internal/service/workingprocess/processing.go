@@ -1,20 +1,23 @@
 package process
 
 import (
+	"context"
 	"control/internal/service"
 	"control/internal/service/tasks"
 	"control/internal/service/tasks/types"
 	"control/internal/storage"
 	"sync"
+	"time"
 )
 
-func Process(s *service.Service, tasks <-chan *tasks.Task, IDch <-chan int) {
+func Process(s *service.Service, tasks <-chan *tasks.Task, IDch <-chan int, ctx context.Context) {
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	for i := 0; i < 2; i++ {
 		wg.Go(func() {
 			for task := range tasks {
 				ID := <-IDch
+				taskCtx, cancel := context.WithTimeout(ctx, (*task).ReturnLimitTime()*time.Millisecond)
 				result := processing(task, ID)
 				mu.Lock()
 				s.SaveResult(result)
@@ -26,14 +29,25 @@ func Process(s *service.Service, tasks <-chan *tasks.Task, IDch <-chan int) {
 	wg.Wait()
 }
 
-func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch chan<- int) {
+func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch chan<- int, ctx context.Context) {
 	defer close(tasks)
 	for ID, task := range taskStorage.Tasks {
 		if err := validateTask(*task); err != nil {
 			continue
 		}
-		tasks <- task
-		IDch <- ID
+
+		select {
+		case <-ctx.Done():
+			return
+
+		case tasks <- task:
+			select {
+			case <-ctx.Done():
+				return
+
+			case IDch <- ID:
+			}
+		}
 	}
 
 }

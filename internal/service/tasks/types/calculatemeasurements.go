@@ -20,6 +20,10 @@ func (s *Sum) ReturnStatus() string {
 	return s.Status
 }
 
+func (s Sum) ReturnLimitTime() time.Duration {
+	return s.WaitTime
+}
+
 func (s *Sum) MarkAs(status string) {
 	s.Status = status
 }

@@ -1,6 +1,7 @@
 package execution
 
 import (
+	"context"
 	"control/internal/service"
 	"control/internal/service/tasks"
 	"control/internal/service/tasks/types"
@@ -8,6 +9,7 @@ import (
 	"control/internal/ui"
 	"fmt"
 	"sync"
+	"time"
 )
 
 func Save(s *service.Service) error {
@@ -67,8 +69,10 @@ func work(s *service.Service) string {
 		return status
 	}
 
+	ctx, cancel := context.WithTimeout(context.Background(), 1000*time.Millisecond)
+	defer cancel()
 	wg.Go(func() {
-		process.Sender(tasks, taskList, IDch)
+		process.Sender(tasks, taskList, IDch, ctx)
 	})
 
 	wg.Go(func() {
