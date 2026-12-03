@@ -7,7 +7,8 @@ import (
 )
 
 func main() {
-	taskStorage := storage.Create()
-	service := service.NewService(taskStorage)
+	taskStorage := storage.CreateTaskStorage()
+	resultStorage := storage.CreateResultStorage()
+	service := service.NewService(taskStorage, resultStorage)
 	execution.Start(service)
 }

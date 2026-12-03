@@ -2,9 +2,12 @@ package execution
 
 import (
 	"control/internal/service"
+	"control/internal/service/tasks"
 	"control/internal/service/tasks/types"
+	process "control/internal/service/workingprocess"
 	"control/internal/ui"
 	"fmt"
+	"sync"
 )
 
 func Save(s *service.Service) error {
@@ -25,12 +28,11 @@ func Save(s *service.Service) error {
 		}
 		task := types.ModifyMessagesTask(message, handleTime, limitTime)
 
-		if err = s.AddTask(task); err != nil {
+		if err = s.AddTask(&task); err != nil {
 			return err
 		}
 
 		ui.AddSuccess()
-		fmt.Println(s.TaskStorage)
 	case 2:
 		numbers, handleTime, limitTime, err := ui.SaveMeasurementsInfo()
 		if err != nil {
@@ -43,14 +45,46 @@ func Save(s *service.Service) error {
 
 		task := types.ModifySumTask(numbers, handleTime, limitTime)
 
-		if err = s.AddTask(task); err != nil {
+		if err = s.AddTask(&task); err != nil {
 			return nil
 		}
-
 		ui.AddSuccess()
-		fmt.Println(s.TaskStorage)
 	default:
 		return errIncorrectOption
 	}
+	return nil
+}
+
+func work(s *service.Service) string {
+	var status string
+	tasks := make(chan *tasks.Task)
+	IDch := make(chan int)
+	var wg sync.WaitGroup
+	taskList := s.Tasks()
+
+	if err := validateWork(taskList); err != nil {
+		status = "task list is empty"
+		return status
+	}
+
+	wg.Go(func() {
+		process.Sender(tasks, taskList, IDch)
+	})
+
+	wg.Go(func() {
+		process.Process(s, tasks, IDch)
+	})
+
+	wg.Wait()
+	status = "All done"
+	return status
+}
+
+func taskStatus(s *service.Service) error {
+	conditions, err := s.TasksStatus()
+	if err != nil {
+		return err
+	}
+	ui.PrintTasksStatus(conditions)
 	return nil
 }
