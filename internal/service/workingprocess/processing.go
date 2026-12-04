@@ -10,53 +10,77 @@ import (
 	"time"
 )
 
-func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, ctx context.Context) {
-	var result types.Result
-	var task *tasks.Task
-	var ID int
+func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, done <-chan struct{}, ctx context.Context) string {
+	var finishStatus string
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	for i := 0; i < 2; i++ {
 		wg.Go(func() {
 			for {
+				var result types.Result
 				select {
 				case <-ctx.Done():
+					mu.Lock()
+					finishStatus = "timeout"
+					mu.Unlock()
 					return
 
-				case task = <-taskList:
-				}
-				select {
-				case <-ctx.Done():
-					return
+				case task, ok := <-taskList:
+					if !ok {
+						mu.Lock()
+						select {
+						case <-done:
+							return
 
-				case ID = <-IDch:
-				}
-				taskCtx, cancel := context.WithTimeout(ctx, (*task).ReturnLimitTime()*time.Millisecond)
-				defer cancel()
-				select {
-				case <-taskCtx.Done():
-					result.ID = ID
-					if deadline, ok := ctx.Deadline(); ok {
-						if time.Until(deadline) <= 0 {
-							result.Status = "full context timeout"
+						default:
+							finishStatus = "timeout"
 						}
+						mu.Unlock()
+						return
 					}
-					result.Status = "timeout"
+					select {
+					case <-ctx.Done():
+						mu.Lock()
+						finishStatus = "timeout"
+						mu.Unlock()
+						return
 
-				default:
-					result = processing(task, ID, taskCtx)
+					case ID := <-IDch:
+						taskCtx, cancel := context.WithTimeout(ctx, (*task).ReturnLimitTime()*time.Millisecond)
+						defer cancel()
+						select {
+						case <-taskCtx.Done():
+							result.ID = ID
+							if deadline, ok := ctx.Deadline(); ok {
+								if time.Until(deadline) <= 0 {
+									mu.Lock()
+									finishStatus = "full context timeout"
+									mu.Unlock()
+									return
+								}
+							}
+							result.Status = "timeout"
+
+						default:
+							result = processing(task, ID, taskCtx)
+							cancel()
+						}
+						mu.Lock()
+						s.SaveResult(result)
+						mu.Unlock()
+					}
 				}
-				mu.Lock()
-				s.SaveResult(result)
-				mu.Unlock()
+
 			}
 		})
 	}
 
 	wg.Wait()
+
+	return finishStatus //возможно, если одна горутина таймаут, а вторая закочила, то неопределенное поведение
 }
 
-func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch chan<- int, ctx context.Context) {
+func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch chan<- int, done chan<- struct{}, ctx context.Context) {
 	defer close(tasks)
 	for ID, task := range taskStorage.Tasks {
 		if err := validateTask(*task); err != nil {
@@ -80,6 +104,8 @@ func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch cha
 			}
 		}
 	}
+
+	close(done)
 
 }
 

@@ -61,6 +61,7 @@ func work(s *service.Service) string {
 	var status string
 	tasks := make(chan *tasks.Task)
 	IDch := make(chan int)
+	done := make(chan struct{})
 	var wg sync.WaitGroup
 	taskList := s.Tasks()
 
@@ -72,15 +73,17 @@ func work(s *service.Service) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 1000*time.Millisecond)
 	defer cancel()
 	wg.Go(func() {
-		process.Sender(tasks, taskList, IDch, ctx)
+		process.Sender(tasks, taskList, IDch, done, ctx)
 	})
 
 	wg.Go(func() {
-		process.Process(s, tasks, IDch, ctx)
+		status = process.Process(s, tasks, IDch, done, ctx)
 	})
 
 	wg.Wait()
-	status = "All done"
+	if status == "" {
+		status = "All done"
+	}
 	return status
 }
 
