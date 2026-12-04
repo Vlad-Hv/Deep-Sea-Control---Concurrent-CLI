@@ -10,15 +10,42 @@ import (
 	"time"
 )
 
-func Process(s *service.Service, tasks <-chan *tasks.Task, IDch <-chan int, ctx context.Context) {
+func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, ctx context.Context) {
+	var result types.Result
+	var task *tasks.Task
+	var ID int
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	for i := 0; i < 2; i++ {
 		wg.Go(func() {
-			for task := range tasks {
-				ID := <-IDch
+			for {
+				select {
+				case <-ctx.Done():
+					return
+
+				case task = <-taskList:
+				}
+				select {
+				case <-ctx.Done():
+					return
+
+				case ID = <-IDch:
+				}
 				taskCtx, cancel := context.WithTimeout(ctx, (*task).ReturnLimitTime()*time.Millisecond)
-				result := processing(task, ID)
+				defer cancel()
+				select {
+				case <-taskCtx.Done():
+					result.ID = ID
+					if deadline, ok := ctx.Deadline(); ok {
+						if time.Until(deadline) <= 0 {
+							result.Status = "full context timeout"
+						}
+					}
+					result.Status = "timeout"
+
+				default:
+					result = processing(task, ID, taskCtx)
+				}
 				mu.Lock()
 				s.SaveResult(result)
 				mu.Unlock()
@@ -33,6 +60,10 @@ func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch cha
 	defer close(tasks)
 	for ID, task := range taskStorage.Tasks {
 		if err := validateTask(*task); err != nil {
+			continue
+		}
+
+		if err := validateTaskCanceled(*task); err != nil {
 			continue
 		}
 
@@ -52,15 +83,24 @@ func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch cha
 
 }
 
-func processing(task *tasks.Task, ID int) types.Result {
+func processing(task *tasks.Task, ID int, ctx context.Context) types.Result {
 	var result types.Result
-	(*task).MarkAs("running")
 	result.ID = ID
-	amount, err := (*task).Handle()
+	if err := validateTaskCanceled(*task); err != nil {
+		result.Status = "task canceled"
+		return result
+	}
+	(*task).MarkAs("running")
+
+	if err := validateTaskCanceled(*task); err != nil {
+		result.Status = "task canceled"
+		return result
+	}
+	amount, err := (*task).Handle(ctx)
 	result.Result = amount
 	if err != nil {
-		result.Status = "done with error"
-		(*task).MarkAs("error")
+		result.Status = "timeout"
+		(*task).MarkAs("timeout")
 		return result
 
 	}

@@ -1,6 +1,10 @@
 package types
 
-import "time"
+import (
+	"context"
+	"errors"
+	"time"
+)
 
 type Sum struct {
 	ID           int
@@ -8,12 +12,29 @@ type Sum struct {
 	Time
 }
 
-func (s *Sum) Handle() (int, error) {
+var (
+	errTimeout = errors.New("timeout")
+)
+
+func (s *Sum) Handle(ctx context.Context) (int, error) {
 	var sum int
-	for _, measurement := range s.Measurements {
-		sum += measurement
+	select {
+	case <-time.After(s.WaitTime * time.Millisecond):
+		for _, measurement := range s.Measurements {
+			select {
+			case <-ctx.Done():
+				return 0, errTimeout
+
+			default:
+				sum += measurement
+			}
+		}
+		return sum, nil
+
+	case <-ctx.Done():
+		return 0, errTimeout
 	}
-	return sum, nil
+
 }
 
 func (s *Sum) ReturnStatus() string {

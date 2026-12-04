@@ -76,7 +76,7 @@ func work(s *service.Service) string {
 	})
 
 	wg.Go(func() {
-		process.Process(s, tasks, IDch)
+		process.Process(s, tasks, IDch, ctx)
 	})
 
 	wg.Wait()
@@ -92,3 +92,7 @@ func taskStatus(s *service.Service) error {
 	ui.PrintTasksStatus(conditions)
 	return nil
 }
+
+/*func cancelTaskByID() error{
+
+}*/

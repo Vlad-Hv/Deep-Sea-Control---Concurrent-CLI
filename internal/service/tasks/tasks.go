@@ -1,10 +1,13 @@
 package tasks
 
-import "time"
+import (
+	"context"
+	"time"
+)
 
 type Task interface {
-	Handle() (int, error)
+	Handle(context.Context) (int, error)
 	MarkAs(string)
 	ReturnStatus() string
-	ReturnLimitTIme() time.Duration
+	ReturnLimitTime() time.Duration
 }

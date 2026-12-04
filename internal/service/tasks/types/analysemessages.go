@@ -1,6 +1,7 @@
 package types
 
 import (
+	"context"
 	"strings"
 	"time"
 )
@@ -11,10 +12,16 @@ type AnaliseMessages struct {
 	Time
 }
 
-func (a *AnaliseMessages) Handle() (int, error) {
-	words := strings.Fields(a.Message)
-	wordSum := len(words)
-	return wordSum, nil
+func (a *AnaliseMessages) Handle(ctx context.Context) (int, error) {
+	select {
+	case <-time.After(a.WaitTime * time.Millisecond):
+		words := strings.Fields(a.Message)
+		wordSum := len(words)
+		return wordSum, nil
+
+	case <-ctx.Done():
+		return 0, errTimeout
+	}
 }
 
 func (a AnaliseMessages) ReturnStatus() string {
