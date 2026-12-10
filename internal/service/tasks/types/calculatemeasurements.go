@@ -2,7 +2,6 @@ package types
 
 import (
 	"context"
-	"errors"
 	"time"
 )
 
@@ -12,18 +11,21 @@ type Sum struct {
 	Time
 }
 
+/*
 var (
-	errTimeout = errors.New("timeout")
-)
 
+	errTimeout = errors.New("timeout")
+
+)
+*/
 func (s *Sum) Handle(ctx context.Context) (int, error) {
 	var sum int
 	select {
-	case <-time.After(s.WaitTime * time.Millisecond):
+	case <-time.After(s.HandleTime):
 		for _, measurement := range s.Measurements {
 			select {
 			case <-ctx.Done():
-				return 0, errTimeout
+				return 0, nil
 
 			default:
 				sum += measurement
@@ -32,7 +34,7 @@ func (s *Sum) Handle(ctx context.Context) (int, error) {
 		return sum, nil
 
 	case <-ctx.Done():
-		return 0, errTimeout
+		return 0, nil
 	}
 
 }
@@ -49,10 +51,11 @@ func (s *Sum) MarkAs(status string) {
 	s.Status = status
 }
 
-func ModifySumTask(numbers []int, handleTime int, limitTime int) Sum {
+func ModifySumTask(numbers []int, handleTime int, limitTime int, ID int) Sum {
 	return Sum{
 		Measurements: numbers,
 		Status:       "created",
+		ID:           ID,
 		HandleTime:   time.Duration(handleTime) * time.Millisecond,
 		WaitTime:     time.Duration(limitTime) * time.Millisecond,
 	}

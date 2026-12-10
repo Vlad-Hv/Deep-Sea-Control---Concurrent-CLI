@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, done <-chan struct{}, ctx context.Context) string {
+func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, done <-chan struct{}, timeout <-chan struct{}, ctx context.Context) string {
 	var finishStatus string
 	var wg sync.WaitGroup
 	var mu sync.Mutex
@@ -21,32 +21,35 @@ func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, d
 				select {
 				case <-ctx.Done():
 					mu.Lock()
-					finishStatus = "timeout"
+					finishStatus = "full context timeout"
 					mu.Unlock()
 					return
 
 				case task, ok := <-taskList:
 					if !ok {
 						mu.Lock()
+						defer mu.Unlock()
 						select {
 						case <-done:
-							return
+							finishStatus = "All done"
 
-						default:
-							finishStatus = "timeout"
+						case <-timeout:
+							finishStatus = "full context timeout"
 						}
-						mu.Unlock()
+
 						return
 					}
 					select {
 					case <-ctx.Done():
 						mu.Lock()
-						finishStatus = "timeout"
+						finishStatus = "full context timeout"
 						mu.Unlock()
 						return
 
 					case ID := <-IDch:
-						taskCtx, cancel := context.WithTimeout(ctx, (*task).ReturnLimitTime()*time.Millisecond)
+						taskCtx, cancel := context.WithTimeout(ctx, (*task).ReturnLimitTime())
+						/*deadline, _ := ctx.Deadline()
+						fmt.Println("LimitTime:", (*task).ReturnLimitTime(), "\nparent ctx:", time.Until(deadline))*/
 						defer cancel()
 						select {
 						case <-taskCtx.Done():
@@ -62,7 +65,7 @@ func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, d
 							result.Status = "timeout"
 
 						default:
-							result = processing(task, ID, taskCtx)
+							result = processing(task, ID, taskCtx, cancel) //стопнулся здесь
 							cancel()
 						}
 						mu.Lock()
@@ -80,8 +83,9 @@ func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, d
 	return finishStatus //возможно, если одна горутина таймаут, а вторая закочила, то неопределенное поведение
 }
 
-func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch chan<- int, done chan<- struct{}, ctx context.Context) {
+func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch chan<- int, done chan<- struct{}, timeout chan<- struct{}, ctx context.Context) {
 	defer close(tasks)
+	defer close(IDch)
 	for ID, task := range taskStorage.Tasks {
 		if err := validateTask(*task); err != nil {
 			continue
@@ -93,11 +97,13 @@ func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch cha
 
 		select {
 		case <-ctx.Done():
+			close(timeout)
 			return
 
 		case tasks <- task:
 			select {
 			case <-ctx.Done():
+				close(timeout)
 				return
 
 			case IDch <- ID:
@@ -109,7 +115,7 @@ func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch cha
 
 }
 
-func processing(task *tasks.Task, ID int, ctx context.Context) types.Result {
+func processing(task *tasks.Task, ID int, taskCtx context.Context, cancel context.CancelFunc) types.Result {
 	var result types.Result
 	result.ID = ID
 	if err := validateTaskCanceled(*task); err != nil {
@@ -122,16 +128,22 @@ func processing(task *tasks.Task, ID int, ctx context.Context) types.Result {
 		result.Status = "task canceled"
 		return result
 	}
-	amount, err := (*task).Handle(ctx)
-	result.Result = amount
+	amount, err := (*task).Handle(taskCtx)
+	cancel()
 	if err != nil {
+		result.Status = "error"
+		return result
+	}
+	result.Result = amount
+	switch taskCtx.Err() {
+	case context.Canceled:
+		result.Status = "done"
+		(*task).MarkAs("done")
+
+	case context.DeadlineExceeded:
 		result.Status = "timeout"
 		(*task).MarkAs("timeout")
-		return result
-
 	}
-	result.Status = "done"
-	(*task).MarkAs("done")
 
 	return result
 }

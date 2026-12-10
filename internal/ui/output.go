@@ -35,6 +35,9 @@ func PrintTasksStatus(tasksStatus map[int]string) {
 	}
 }
 
+func getID() {
+	fmt.Print("Enter task ID to cancel: ")
+}
 func getNumbers() {
 	fmt.Print("Enter please numbers without ',':")
 }

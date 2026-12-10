@@ -14,13 +14,13 @@ type AnaliseMessages struct {
 
 func (a *AnaliseMessages) Handle(ctx context.Context) (int, error) {
 	select {
-	case <-time.After(a.WaitTime * time.Millisecond):
+	case <-time.After(a.HandleTime):
 		words := strings.Fields(a.Message)
 		wordSum := len(words)
 		return wordSum, nil
 
 	case <-ctx.Done():
-		return 0, errTimeout
+		return 0, nil
 	}
 }
 
@@ -36,10 +36,11 @@ func (a *AnaliseMessages) MarkAs(status string) {
 	a.Status = status
 }
 
-func ModifyMessagesTask(message string, handleTime, limitTime int) AnaliseMessages {
+func ModifyMessagesTask(message string, handleTime, limitTime, ID int) AnaliseMessages {
 	return AnaliseMessages{
 		Message:    message,
 		Status:     "created",
+		ID:         ID,
 		HandleTime: time.Duration(handleTime) * time.Millisecond,
 		WaitTime:   time.Duration(limitTime) * time.Millisecond,
 	}
