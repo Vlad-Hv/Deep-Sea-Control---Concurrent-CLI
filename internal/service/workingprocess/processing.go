@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, done <-chan struct{}, timeout <-chan struct{}, ctx context.Context) string {
+func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, done <-chan struct{}, timeout <-chan struct{}, ctx context.Context, taskMu *sync.RWMutex) string {
 	var finishStatus string
 	var wg sync.WaitGroup
 	var mu sync.Mutex
@@ -31,9 +31,19 @@ func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, d
 						defer mu.Unlock()
 						select {
 						case <-done:
+							deadline, ok := ctx.Deadline()
+							if ok {
+								if time.Until(deadline) <= 0 {
+									finishStatus = "full context timeout"
+									break
+								}
+							}
 							finishStatus = "All done"
 
-						case <-timeout:
+						case <-timeout: //попробовать заменить на если контекст доне
+							finishStatus = "full context timeout"
+
+						case <-ctx.Done():
 							finishStatus = "full context timeout"
 						}
 
@@ -65,7 +75,7 @@ func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, d
 							result.Status = "timeout"
 
 						default:
-							result = processing(task, ID, taskCtx, cancel) //стопнулся здесь
+							result = processing(task, ID, taskCtx, cancel, taskMu) //стопнулся здесь
 							cancel()
 						}
 						mu.Lock()
@@ -115,14 +125,14 @@ func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch cha
 
 }
 
-func processing(task *tasks.Task, ID int, taskCtx context.Context, cancel context.CancelFunc) types.Result {
+func processing(task *tasks.Task, ID int, taskCtx context.Context, cancel context.CancelFunc, mu *sync.RWMutex) types.Result {
 	var result types.Result
 	result.ID = ID
 	if err := validateTaskCanceled(*task); err != nil {
 		result.Status = "task canceled"
 		return result
 	}
-	(*task).MarkAs("running")
+	(*task).MarkAs("running", mu)
 
 	if err := validateTaskCanceled(*task); err != nil {
 		result.Status = "task canceled"
@@ -138,11 +148,11 @@ func processing(task *tasks.Task, ID int, taskCtx context.Context, cancel contex
 	switch taskCtx.Err() {
 	case context.Canceled:
 		result.Status = "done"
-		(*task).MarkAs("done")
+		(*task).MarkAs("done", mu)
 
 	case context.DeadlineExceeded:
 		result.Status = "timeout"
-		(*task).MarkAs("timeout")
+		(*task).MarkAs("timeout", mu)
 	}
 
 	return result

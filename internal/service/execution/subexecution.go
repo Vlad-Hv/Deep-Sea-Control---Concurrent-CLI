@@ -74,14 +74,14 @@ func work(s *service.Service) string {
 		return status
 	}
 	start := time.Now()
-	ctx, cancel := context.WithTimeout(context.Background(), 1000*time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), 100000*time.Millisecond)
 	defer cancel()
 	wg.Go(func() {
 		process.Sender(tasks, taskStorage, IDch, done, timeout, ctx)
 	})
 
 	wg.Go(func() {
-		status = process.Process(s, tasks, IDch, done, timeout, ctx)
+		status = process.Process(s, tasks, IDch, done, timeout, ctx, &taskStorage.Mu)
 	})
 
 	wg.Wait()

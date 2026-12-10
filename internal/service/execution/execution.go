@@ -29,8 +29,11 @@ func Start(s *service.Service) {
 			}
 
 		case 2:
-			status := work(s)
-			ui.PrintStatus(status)
+			var status string
+			go func() {
+				status = work(s)
+				ui.PrintStatus(status)
+			}()
 
 		case 3:
 			err := taskStatus(s)

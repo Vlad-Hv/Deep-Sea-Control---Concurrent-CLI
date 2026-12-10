@@ -3,6 +3,7 @@ package types
 import (
 	"context"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -32,7 +33,9 @@ func (a AnaliseMessages) ReturnLimitTime() time.Duration {
 	return a.WaitTime
 }
 
-func (a *AnaliseMessages) MarkAs(status string) {
+func (a *AnaliseMessages) MarkAs(status string, mu *sync.RWMutex) {
+	mu.Lock()
+	defer mu.Unlock()
 	a.Status = status
 }
 

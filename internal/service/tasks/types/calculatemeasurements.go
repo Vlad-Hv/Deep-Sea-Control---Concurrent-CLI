@@ -2,6 +2,7 @@ package types
 
 import (
 	"context"
+	"sync"
 	"time"
 )
 
@@ -47,7 +48,9 @@ func (s Sum) ReturnLimitTime() time.Duration {
 	return s.WaitTime
 }
 
-func (s *Sum) MarkAs(status string) {
+func (s *Sum) MarkAs(status string, mu *sync.RWMutex) {
+	mu.Lock()
+	defer mu.Unlock()
 	s.Status = status
 }
 
