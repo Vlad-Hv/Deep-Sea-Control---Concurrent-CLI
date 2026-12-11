@@ -9,6 +9,7 @@ import (
 type Sum struct {
 	ID           int
 	Measurements []int
+	Mu           *sync.RWMutex
 	Time
 }
 
@@ -48,16 +49,17 @@ func (s Sum) ReturnLimitTime() time.Duration {
 	return s.WaitTime
 }
 
-func (s *Sum) MarkAs(status string, mu *sync.RWMutex) {
-	mu.Lock()
-	defer mu.Unlock()
+func (s *Sum) MarkAs(status string) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
 	s.Status = status
 }
 
-func ModifySumTask(numbers []int, handleTime int, limitTime int, ID int) Sum {
+func ModifySumTask(numbers []int, handleTime int, limitTime int, ID int, mu *sync.RWMutex) Sum {
 	return Sum{
 		Measurements: numbers,
 		Status:       "created",
+		Mu:           mu,
 		ID:           ID,
 		HandleTime:   time.Duration(handleTime) * time.Millisecond,
 		WaitTime:     time.Duration(limitTime) * time.Millisecond,

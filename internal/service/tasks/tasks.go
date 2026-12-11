@@ -2,13 +2,12 @@ package tasks
 
 import (
 	"context"
-	"sync"
 	"time"
 )
 
 type Task interface {
 	Handle(context.Context) (int, error)
-	MarkAs(string, *sync.RWMutex)
+	MarkAs(string)
 	ReturnStatus() string
 	ReturnLimitTime() time.Duration
 }

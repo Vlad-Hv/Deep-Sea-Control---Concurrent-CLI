@@ -8,12 +8,13 @@ import (
 var (
 	errIncorrectOption = errors.New("incorrect option")
 	errNoTask          = errors.New("task list is empty")
+	errDoubleWork      = errors.New("station already working")
 )
 
 func validateWork(taskList *storage.TaskStorage) error {
 	var checker int
-	taskList.Mu.RLock()
-	defer taskList.Mu.RUnlock()
+	/*taskList.Mu.RLock()
+	defer taskList.Mu.RUnlock()*/
 	if len(taskList.Tasks) == 0 {
 		return errNoTask
 	}
@@ -26,5 +27,13 @@ func validateWork(taskList *storage.TaskStorage) error {
 	if checker == 0 {
 		return errNoTask
 	}
+	return nil
+}
+
+func validateIsWorking(isWorking bool) error {
+	if isWorking {
+		return errDoubleWork
+	}
+
 	return nil
 }

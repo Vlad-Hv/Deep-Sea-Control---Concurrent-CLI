@@ -17,6 +17,7 @@ func Save(s *service.Service) error {
 	if err != nil {
 		return fmt.Errorf("can not save: %w", err)
 	}
+
 	switch option {
 	case 1:
 		message, handleTime, limitTime, err := ui.SaveMessageInfo()
@@ -29,7 +30,7 @@ func Save(s *service.Service) error {
 		}
 
 		ID := s.CreateID()
-		task := types.ModifyMessagesTask(message, handleTime, limitTime, ID)
+		task := types.ModifyMessagesTask(message, handleTime, limitTime, ID, &s.TaskStorage.Mu)
 
 		if err = s.AddTask(&task, ID); err != nil {
 			return err
@@ -48,7 +49,7 @@ func Save(s *service.Service) error {
 
 		ID := s.CreateID()
 
-		task := types.ModifySumTask(numbers, handleTime, limitTime, ID)
+		task := types.ModifySumTask(numbers, handleTime, limitTime, ID, &s.TaskStorage.Mu)
 
 		if err = s.AddTask(&task, ID); err != nil {
 			return nil
@@ -81,7 +82,7 @@ func work(s *service.Service) string {
 	})
 
 	wg.Go(func() {
-		status = process.Process(s, tasks, IDch, done, timeout, ctx, &taskStorage.Mu)
+		status = process.Process(s, tasks, IDch, done, timeout, ctx)
 	})
 
 	wg.Wait()
