@@ -1,33 +1,66 @@
 package types
 
-import "time"
+import (
+	"context"
+	"sync"
+	"time"
+)
 
 type Sum struct {
 	ID           int
 	Measurements []int
+	Mu           *sync.RWMutex
 	Time
 }
 
-func (s *Sum) Handle() (int, error) {
+/*
+var (
+
+	errTimeout = errors.New("timeout")
+
+)
+*/
+func (s *Sum) Handle(ctx context.Context) (int, error) {
 	var sum int
-	for _, measurement := range s.Measurements {
-		sum += measurement
+	select {
+	case <-time.After(s.HandleTime):
+		for _, measurement := range s.Measurements {
+			select {
+			case <-ctx.Done():
+				return 0, nil
+
+			default:
+				sum += measurement
+			}
+		}
+		return sum, nil
+
+	case <-ctx.Done():
+		return 0, nil
 	}
-	return sum, nil
+
 }
 
 func (s *Sum) ReturnStatus() string {
 	return s.Status
 }
 
+func (s Sum) ReturnLimitTime() time.Duration {
+	return s.WaitTime
+}
+
 func (s *Sum) MarkAs(status string) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
 	s.Status = status
 }
 
-func ModifySumTask(numbers []int, handleTime int, limitTime int) Sum {
+func ModifySumTask(numbers []int, handleTime int, limitTime int, ID int, mu *sync.RWMutex) Sum {
 	return Sum{
 		Measurements: numbers,
 		Status:       "created",
+		Mu:           mu,
+		ID:           ID,
 		HandleTime:   time.Duration(handleTime) * time.Millisecond,
 		WaitTime:     time.Duration(limitTime) * time.Millisecond,
 	}

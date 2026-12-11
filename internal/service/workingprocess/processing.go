@@ -1,57 +1,159 @@
 package process
 
 import (
+	"context"
 	"control/internal/service"
 	"control/internal/service/tasks"
 	"control/internal/service/tasks/types"
 	"control/internal/storage"
 	"sync"
+	"time"
 )
 
-func Process(s *service.Service, tasks <-chan *tasks.Task, IDch <-chan int) {
+func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, done <-chan struct{}, timeout <-chan struct{}, ctx context.Context) string {
+	var finishStatus string
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	for i := 0; i < 2; i++ {
 		wg.Go(func() {
-			for task := range tasks {
-				ID := <-IDch
-				result := processing(task, ID)
-				mu.Lock()
-				s.SaveResult(result)
-				mu.Unlock()
+			for {
+				var result types.Result
+				select {
+				case <-ctx.Done():
+					mu.Lock()
+					finishStatus = "full context timeout"
+					mu.Unlock()
+					return
+
+				case task, ok := <-taskList:
+					if !ok {
+						mu.Lock()
+						defer mu.Unlock()
+						select {
+						case <-done:
+							deadline, ok := ctx.Deadline()
+							if ok {
+								if time.Until(deadline) <= 0 {
+									finishStatus = "full context timeout"
+									break
+								}
+							}
+							finishStatus = "All done"
+
+						case <-timeout:
+							finishStatus = "full context timeout"
+
+						case <-ctx.Done():
+							finishStatus = "full context timeout"
+						}
+
+						return
+					}
+					select {
+					case <-ctx.Done():
+						mu.Lock()
+						finishStatus = "full context timeout"
+						mu.Unlock()
+						return
+
+					case ID := <-IDch:
+						taskCtx, cancel := context.WithTimeout(ctx, (*task).ReturnLimitTime())
+						defer cancel()
+						select {
+						case <-taskCtx.Done():
+							result.ID = ID
+							if deadline, ok := ctx.Deadline(); ok {
+								if time.Until(deadline) <= 0 {
+									mu.Lock()
+									finishStatus = "full context timeout"
+									mu.Unlock()
+									return
+								}
+							}
+							result.Status = "timeout"
+
+						default:
+							result = processing(task, ID, taskCtx, cancel)
+							cancel()
+						}
+						mu.Lock()
+						s.SaveResult(result)
+						mu.Unlock()
+					}
+				}
+
 			}
 		})
 	}
 
 	wg.Wait()
+
+	return finishStatus //возможно, если одна горутина таймаут, а вторая закочила, то неопределенное поведение
 }
 
-func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch chan<- int) {
+func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch chan<- int, done chan<- struct{}, timeout chan<- struct{}, ctx context.Context) {
 	defer close(tasks)
-	for ID, task := range taskStorage.Tasks {
-		if err := validateTask(*task); err != nil {
-			continue
+	defer close(IDch)
+sender:
+	for _, taskList := range taskStorage.Tasks {
+		for ID, task := range taskList {
+			if err := validateTask(*task); err != nil {
+				continue sender
+			}
+
+			if err := validateTaskCanceled(*task); err != nil {
+				continue sender
+			}
+
+			select {
+			case <-ctx.Done():
+				close(timeout)
+				return
+
+			case tasks <- task:
+				select {
+				case <-ctx.Done():
+					close(timeout)
+					return
+
+				case IDch <- ID:
+				}
+			}
 		}
-		tasks <- task
-		IDch <- ID
 	}
 
+	close(done)
 }
 
-func processing(task *tasks.Task, ID int) types.Result {
+func processing(task *tasks.Task, ID int, taskCtx context.Context, cancel context.CancelFunc) types.Result {
 	var result types.Result
-	(*task).MarkAs("running")
 	result.ID = ID
-	amount, err := (*task).Handle()
-	result.Result = amount
-	if err != nil {
-		result.Status = "done with error"
-		(*task).MarkAs("error")
+	if err := validateTaskCanceled(*task); err != nil {
+		result.Status = "task canceled"
 		return result
-
 	}
-	result.Status = "done"
-	(*task).MarkAs("done")
+	(*task).MarkAs("running")
+
+	if err := validateTaskCanceled(*task); err != nil {
+		result.Status = "task canceled"
+		return result
+	}
+	amount, err := (*task).Handle(taskCtx)
+	cancel()
+	if err != nil {
+		result.Status = "error"
+		return result
+	}
+	result.Result = amount
+	switch taskCtx.Err() {
+	case context.Canceled:
+		result.Status = "done"
+		(*task).MarkAs("done")
+
+	case context.DeadlineExceeded:
+		result.Status = "timeout"
+		(*task).MarkAs("timeout")
+	}
 
 	return result
 }

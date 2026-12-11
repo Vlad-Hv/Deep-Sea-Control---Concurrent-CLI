@@ -6,21 +6,21 @@ import (
 )
 
 type TaskStorage struct {
-	Tasks map[int]*tasks.Task
+	Tasks []map[int]*tasks.Task
 	Mu    sync.RWMutex
 }
 
 func CreateTaskStorage() TaskStorage {
-
+	var tasks []map[int]*tasks.Task
 	return TaskStorage{
-		Tasks: make(map[int]*tasks.Task),
+		Tasks: tasks,
 	}
 }
 
 func (s *TaskStorage) SaveTask(ID int, task *tasks.Task) error {
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
-	s.Tasks[ID] = task
+	s.Tasks = append(s.Tasks, map[int]*tasks.Task{ID: task})
 	return nil
 }
 
@@ -28,8 +28,10 @@ func (s *TaskStorage) TasksStatus() (map[int]string, error) {
 	conditions := make(map[int]string)
 	s.Mu.RLock()
 	defer s.Mu.RUnlock()
-	for ID, task := range s.Tasks {
-		conditions[ID] = (*task).ReturnStatus()
+	for _, tasks := range s.Tasks {
+		for ID, task := range tasks {
+			conditions[ID] = (*task).ReturnStatus()
+		}
 	}
 
 	return conditions, nil

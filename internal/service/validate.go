@@ -5,8 +5,11 @@ import (
 )
 
 func (s *Service) validateID(ID int) error {
-	if _, ok := s.TaskStorage.Tasks[ID]; ok {
-		return errors.New("id is already in use")
+	for _, tasks := range s.TaskStorage.Tasks {
+		if _, ok := tasks[ID]; ok {
+			return errors.New("id is already in use")
+		}
 	}
+
 	return nil
 }

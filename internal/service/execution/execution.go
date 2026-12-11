@@ -4,9 +4,12 @@ import (
 	"control/internal/service"
 	"control/internal/ui"
 	"fmt"
+	"sync"
 )
 
 func Start(s *service.Service) {
+	var isWorking bool
+	var mu sync.Mutex
 	for {
 		ui.Menu()
 		option, err := ui.MenuOption()
@@ -29,8 +32,22 @@ func Start(s *service.Service) {
 			}
 
 		case 2:
-			status := work(s)
-			ui.PrintStatus(status)
+			var status string
+			mu.Lock()
+			if err := validateIsWorking(isWorking); err != nil {
+				fmt.Println(err)
+				mu.Unlock()
+			} else {
+				go func() {
+					isWorking = true
+					mu.Unlock()
+					status = work(s)
+					ui.PrintStatus(status)
+					mu.Lock()
+					isWorking = false
+					mu.Unlock()
+				}()
+			}
 
 		case 3:
 			err := taskStatus(s)

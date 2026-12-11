@@ -19,18 +19,7 @@ func NewService(ts storage.TaskStorage, rs storage.ResultStorage) *Service {
 	}
 }
 
-func (s *Service) AddTask(task tasks.Task) error {
-	var ID int
-
-	for {
-		ID = rand.Intn(900) + 100
-		if err := s.validateID(ID); err != nil {
-			continue
-		} else {
-			break
-		}
-	}
-
+func (s *Service) AddTask(task tasks.Task, ID int) error {
 	err := s.TaskStorage.SaveTask(ID, &task)
 	if err != nil {
 		return err
@@ -54,4 +43,18 @@ func (s *Service) SaveResult(r types.Result) error {
 
 func (s *Service) TasksStatus() (map[int]string, error) {
 	return s.TaskStorage.TasksStatus()
+}
+
+func (s *Service) CreateID() int {
+	var ID int
+	for {
+		ID = rand.Intn(900) + 100
+		if err := s.validateID(ID); err != nil {
+			continue
+		} else {
+			break
+		}
+	}
+
+	return ID
 }

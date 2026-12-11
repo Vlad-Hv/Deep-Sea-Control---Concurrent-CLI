@@ -32,8 +32,7 @@ func SaveType() (int, error) {
 }
 
 func SaveMessageInfo() (string, int, int, error) {
-	var handleTime int
-	var limitTime int
+	var handleTime, limitTime int
 
 	reader := bufio.NewReader(os.Stdin)
 	askSaveMessageInfo()
@@ -78,6 +77,13 @@ func SaveMeasurementsInfo() ([]int, int, int, error) {
 
 	return numbers, handleTime, limitTime, nil
 }
+
+/*func CancelID() (int, error){
+	var ID int
+	getID()
+	fmt.Scanln(&ID)
+
+}*/
 
 func askTime() (int, int, error) {
 	var handleTime int
