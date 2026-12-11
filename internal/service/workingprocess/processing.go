@@ -94,33 +94,35 @@ func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, d
 func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch chan<- int, done chan<- struct{}, timeout chan<- struct{}, ctx context.Context) {
 	defer close(tasks)
 	defer close(IDch)
-	for ID, task := range taskStorage.Tasks {
-		if err := validateTask(*task); err != nil {
-			continue
-		}
+sender:
+	for _, taskList := range taskStorage.Tasks {
+		for ID, task := range taskList {
+			if err := validateTask(*task); err != nil {
+				continue sender
+			}
 
-		if err := validateTaskCanceled(*task); err != nil {
-			continue
-		}
+			if err := validateTaskCanceled(*task); err != nil {
+				continue sender
+			}
 
-		select {
-		case <-ctx.Done():
-			close(timeout)
-			return
-
-		case tasks <- task:
 			select {
 			case <-ctx.Done():
 				close(timeout)
 				return
 
-			case IDch <- ID:
+			case tasks <- task:
+				select {
+				case <-ctx.Done():
+					close(timeout)
+					return
+
+				case IDch <- ID:
+				}
 			}
 		}
 	}
 
 	close(done)
-
 }
 
 func processing(task *tasks.Task, ID int, taskCtx context.Context, cancel context.CancelFunc) types.Result {

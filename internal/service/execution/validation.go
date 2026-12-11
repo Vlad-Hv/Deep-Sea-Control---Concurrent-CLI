@@ -18,9 +18,11 @@ func validateWork(taskList *storage.TaskStorage) error {
 	if len(taskList.Tasks) == 0 {
 		return errNoTask
 	}
-	for _, task := range taskList.Tasks {
-		if ((*task).ReturnStatus()) == "created" {
-			checker++
+	for _, tasks := range taskList.Tasks {
+		for _, task := range tasks {
+			if ((*task).ReturnStatus()) == "created" {
+				checker++
+			}
 		}
 	}
 
