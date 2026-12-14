@@ -17,6 +17,12 @@ type AnaliseMessages struct {
 func (a *AnaliseMessages) Handle(ctx context.Context) (int, error) {
 	select {
 	case <-time.After(a.HandleTime):
+		a.Mu.RLock()
+		if a.Status == "canceled" {
+			a.Mu.RUnlock()
+			return 0, nil
+		}
+		a.Mu.RUnlock()
 		words := strings.Fields(a.Message)
 		wordSum := len(words)
 		return wordSum, nil
@@ -27,6 +33,8 @@ func (a *AnaliseMessages) Handle(ctx context.Context) (int, error) {
 }
 
 func (a AnaliseMessages) ReturnStatus() string {
+	a.Mu.RLock()
+	defer a.Mu.RUnlock()
 	return a.Status
 
 }

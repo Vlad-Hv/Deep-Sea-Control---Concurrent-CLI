@@ -7,6 +7,7 @@ import (
 	"control/internal/service/tasks/types"
 	process "control/internal/service/workingprocess"
 	"control/internal/ui"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -17,7 +18,7 @@ func Save(s *service.Service) error {
 	if err != nil {
 		return fmt.Errorf("can not save: %w", err)
 	}
-
+	mu := s.GetMutex()
 	switch option {
 	case 1:
 		message, handleTime, limitTime, err := ui.SaveMessageInfo()
@@ -30,7 +31,7 @@ func Save(s *service.Service) error {
 		}
 
 		ID := s.CreateID()
-		task := types.ModifyMessagesTask(message, handleTime, limitTime, ID, &s.TaskStorage.Mu)
+		task := types.ModifyMessagesTask(message, handleTime, limitTime, ID, mu)
 
 		if err = s.AddTask(&task, ID); err != nil {
 			return err
@@ -49,7 +50,7 @@ func Save(s *service.Service) error {
 
 		ID := s.CreateID()
 
-		task := types.ModifySumTask(numbers, handleTime, limitTime, ID, &s.TaskStorage.Mu)
+		task := types.ModifySumTask(numbers, handleTime, limitTime, ID, mu)
 
 		if err = s.AddTask(&task, ID); err != nil {
 			return nil
@@ -87,9 +88,7 @@ func work(s *service.Service) string {
 
 	wg.Wait()
 	fmt.Println("result: ", time.Since(start))
-	if status == "" {
-		status = "All done"
-	}
+
 	return status
 }
 
@@ -102,6 +101,33 @@ func taskStatus(s *service.Service) error {
 	return nil
 }
 
-/*func cancelTaskByID() error{
-	ID, err :=
-}*/
+func cancelTaskByID(s *service.Service) error {
+	ID, err := ui.CancelID()
+	var counter int
+	if err != nil {
+		return fmt.Errorf("can not cancel by ID: %w", err)
+	}
+
+	taskList := s.Tasks()
+	for _, tasks := range taskList.Tasks {
+		task, ok := tasks[ID]
+		if !ok {
+			continue
+		} else {
+			if err := validateCancel(task); err != nil {
+				fmt.Println(err)
+				return nil
+			} else {
+				(*task).MarkAs("canceled")
+				ui.CanceledSuccesfully()
+				counter++
+			}
+		}
+	}
+
+	if counter == 0 {
+		return errors.New("incorrect ID")
+	}
+
+	return nil
+}

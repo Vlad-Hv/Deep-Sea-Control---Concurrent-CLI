@@ -5,6 +5,7 @@ import (
 	"control/internal/service/tasks/types"
 	"control/internal/storage"
 	"math/rand"
+	"sync"
 )
 
 type Service struct {
@@ -30,6 +31,10 @@ func (s *Service) AddTask(task tasks.Task, ID int) error {
 
 func (s *Service) Tasks() *storage.TaskStorage {
 	return &s.TaskStorage
+}
+
+func (s *Service) GetMutex() *sync.RWMutex {
+	return &s.TaskStorage.Mu
 }
 
 func (s *Service) SaveResult(r types.Result) error {

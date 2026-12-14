@@ -25,6 +25,12 @@ func (s *Sum) Handle(ctx context.Context) (int, error) {
 	select {
 	case <-time.After(s.HandleTime):
 		for _, measurement := range s.Measurements {
+			s.Mu.RLock()
+			if s.Status == "canceled" {
+				s.Mu.RUnlock()
+				return 0, nil
+			}
+			s.Mu.RUnlock()
 			select {
 			case <-ctx.Done():
 				return 0, nil
@@ -42,6 +48,8 @@ func (s *Sum) Handle(ctx context.Context) (int, error) {
 }
 
 func (s *Sum) ReturnStatus() string {
+	s.Mu.RLock()
+	defer s.Mu.RUnlock()
 	return s.Status
 }
 

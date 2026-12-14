@@ -78,12 +78,17 @@ func SaveMeasurementsInfo() ([]int, int, int, error) {
 	return numbers, handleTime, limitTime, nil
 }
 
-/*func CancelID() (int, error){
+func CancelID() (int, error) {
 	var ID int
 	getID()
-	fmt.Scanln(&ID)
+	_, err := fmt.Scanln(&ID)
+	err = validate(ID, err)
+	if err != nil {
+		return 0, err
+	}
 
-}*/
+	return ID, nil
+}
 
 func askTime() (int, int, error) {
 	var handleTime int

@@ -101,10 +101,6 @@ sender:
 				continue sender
 			}
 
-			if err := validateTaskCanceled(*task); err != nil {
-				continue sender
-			}
-
 			select {
 			case <-ctx.Done():
 				close(timeout)
@@ -129,21 +125,27 @@ func processing(task *tasks.Task, ID int, taskCtx context.Context, cancel contex
 	var result types.Result
 	result.ID = ID
 	if err := validateTaskCanceled(*task); err != nil {
-		result.Status = "task canceled"
+		result.Status = "canceled"
 		return result
 	}
 	(*task).MarkAs("running")
 
 	if err := validateTaskCanceled(*task); err != nil {
-		result.Status = "task canceled"
+		result.Status = "canceled"
 		return result
 	}
 	amount, err := (*task).Handle(taskCtx)
 	cancel()
 	if err != nil {
 		result.Status = "error"
+		(*task).MarkAs("error")
 		return result
 	}
+	if err := validateTaskCanceled(*task); err != nil {
+		result.Status = "canceled"
+		return result
+	}
+
 	result.Result = amount
 	switch taskCtx.Err() {
 	case context.Canceled:

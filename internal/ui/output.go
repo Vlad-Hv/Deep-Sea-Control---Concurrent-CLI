@@ -28,6 +28,9 @@ func PrintStatus(status string) {
 	fmt.Println(status)
 }
 
+func CanceledSuccesfully() {
+	fmt.Println("canceled sucessfully")
+}
 func PrintTasksStatus(tasksStatus map[int]string) {
 	fmt.Println("===Tasks Status===")
 	for ID, task := range tasksStatus {
