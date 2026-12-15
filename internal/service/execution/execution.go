@@ -55,6 +55,13 @@ func Start(s *service.Service) {
 				fmt.Println(err)
 				continue
 			}
+
+		case 4:
+			err := cancelTaskByID(s)
+			if err != nil {
+				fmt.Println(err)
+				continue
+			}
 		default:
 			ui.IncorrectOption()
 		}
