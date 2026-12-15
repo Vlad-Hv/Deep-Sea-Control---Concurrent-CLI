@@ -37,8 +37,8 @@ func (a *AnaliseMessages) Handle(ctx context.Context) (int, error) {
 }
 
 func (a AnaliseMessages) ReturnStatus() string {
-	a.Mu.RLock()
-	defer a.Mu.RUnlock()
+	/*	a.Mu.RLock()
+		defer a.Mu.RUnlock()*/
 	return a.Status
 
 }

@@ -73,7 +73,7 @@ func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, d
 							result.Status = "timeout"
 
 						default:
-							result = processing(task, ID, taskCtx, cancel)
+							result = processing(task, ID, taskCtx, cancel, s.GetMutex())
 							cancel()
 						}
 						mu.Lock()
@@ -97,7 +97,7 @@ func Sender(tasks chan<- *tasks.Task, taskStorage *storage.TaskStorage, IDch cha
 sender:
 	for _, taskList := range taskStorage.Tasks {
 		for ID, task := range taskList {
-			if err := validateTask(*task); err != nil {
+			if err := validateTask(*task, &taskStorage.Mu); err != nil {
 				continue sender
 			}
 
@@ -121,16 +121,16 @@ sender:
 	close(done)
 }
 
-func processing(task *tasks.Task, ID int, taskCtx context.Context, cancel context.CancelFunc) types.Result {
+func processing(task *tasks.Task, ID int, taskCtx context.Context, cancel context.CancelFunc, mu *sync.RWMutex) types.Result {
 	var result types.Result
 	result.ID = ID
-	if err := validateTaskCanceled(*task); err != nil {
+	if err := validateTaskCanceled(*task, mu); err != nil {
 		result.Status = "canceled"
 		return result
 	}
 	(*task).MarkAs("running")
 
-	if err := validateTaskCanceled(*task); err != nil {
+	if err := validateTaskCanceled(*task, mu); err != nil {
 		result.Status = "canceled"
 		return result
 	}
@@ -141,7 +141,7 @@ func processing(task *tasks.Task, ID int, taskCtx context.Context, cancel contex
 		(*task).MarkAs("error")
 		return result
 	}
-	if err := validateTaskCanceled(*task); err != nil {
+	if err := validateTaskCanceled(*task, mu); err != nil {
 		result.Status = "canceled"
 		return result
 	}

@@ -3,6 +3,7 @@ package process
 import (
 	"control/internal/service/tasks"
 	"errors"
+	"sync"
 )
 
 var (
@@ -10,7 +11,9 @@ var (
 	errTaskCanceled   = errors.New("task already canceled")
 )
 
-func validateTask(task tasks.Task) error {
+func validateTask(task tasks.Task, mu *sync.RWMutex) error {
+	mu.RLock()
+	defer mu.RUnlock()
 	status := task.ReturnStatus()
 
 	if status != "created" {
@@ -19,7 +22,9 @@ func validateTask(task tasks.Task) error {
 	return nil
 }
 
-func validateTaskCanceled(task tasks.Task) error {
+func validateTaskCanceled(task tasks.Task, mu *sync.RWMutex) error {
+	mu.RLock()
+	defer mu.RUnlock()
 	if task.ReturnStatus() == "canceled" {
 		return errTaskCanceled
 	}

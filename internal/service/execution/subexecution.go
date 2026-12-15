@@ -114,7 +114,7 @@ func cancelTaskByID(s *service.Service) error {
 		if !ok {
 			continue
 		} else {
-			if err := validateCancel(task); err != nil {
+			if err := validateCancel(task, s.GetMutex()); err != nil {
 				fmt.Println(err)
 				return nil
 			} else {

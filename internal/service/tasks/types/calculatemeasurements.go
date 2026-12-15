@@ -52,8 +52,8 @@ func (s *Sum) Handle(ctx context.Context) (int, error) {
 }
 
 func (s *Sum) ReturnStatus() string {
-	s.Mu.RLock()
-	defer s.Mu.RUnlock()
+	/*	s.Mu.RLock()
+		defer s.Mu.RUnlock()*/
 	return s.Status
 }
 

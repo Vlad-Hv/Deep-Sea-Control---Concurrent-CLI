@@ -4,6 +4,7 @@ import (
 	"control/internal/service/tasks"
 	"control/internal/storage"
 	"errors"
+	"sync"
 )
 
 var (
@@ -42,8 +43,11 @@ func validateIsWorking(isWorking bool) error {
 	return nil
 }
 
-func validateCancel(task *tasks.Task) error {
+func validateCancel(task *tasks.Task, mu *sync.RWMutex) error {
+	mu.RLock()
+	defer mu.RUnlock()
 	status := (*task).ReturnStatus()
+
 	if status == "done" {
 		return errTaskDone
 	}
