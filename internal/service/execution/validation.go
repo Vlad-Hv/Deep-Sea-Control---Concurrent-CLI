@@ -43,11 +43,16 @@ func validateIsWorking(isWorking bool) error {
 }
 
 func validateCancel(task *tasks.Task) error {
-	if (*task).ReturnStatus() == "done" {
+	status := (*task).ReturnStatus()
+	if status == "done" {
 		return errTaskDone
 	}
 
-	if (*task).ReturnStatus() == "timeout" {
+	if status == "timeout" {
+		return errTaskDone
+	}
+
+	if status == "canceled" {
 		return errTaskDone
 	}
 

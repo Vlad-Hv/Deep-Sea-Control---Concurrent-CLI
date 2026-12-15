@@ -11,6 +11,7 @@ type Sum struct {
 	Measurements []int
 	Mu           *sync.RWMutex
 	Time
+	Cancelation
 }
 
 /*
@@ -43,6 +44,9 @@ func (s *Sum) Handle(ctx context.Context) (int, error) {
 
 	case <-ctx.Done():
 		return 0, nil
+
+	case <-s.Ctx.Done():
+		return 0, nil
 	}
 
 }
@@ -63,7 +67,12 @@ func (s *Sum) MarkAs(status string) {
 	s.Status = status
 }
 
+func (s *Sum) Cancel() {
+	s.CancelFunc()
+}
+
 func ModifySumTask(numbers []int, handleTime int, limitTime int, ID int, mu *sync.RWMutex) Sum {
+	ctx, cancel := context.WithCancel(context.Background())
 	return Sum{
 		Measurements: numbers,
 		Status:       "created",
@@ -71,5 +80,7 @@ func ModifySumTask(numbers []int, handleTime int, limitTime int, ID int, mu *syn
 		ID:           ID,
 		HandleTime:   time.Duration(handleTime) * time.Millisecond,
 		WaitTime:     time.Duration(limitTime) * time.Millisecond,
+		Ctx:          ctx,
+		CancelFunc:   cancel,
 	}
 }

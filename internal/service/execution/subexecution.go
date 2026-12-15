@@ -119,6 +119,7 @@ func cancelTaskByID(s *service.Service) error {
 				return nil
 			} else {
 				(*task).MarkAs("canceled")
+				(*task).Cancel()
 				ui.CanceledSuccesfully()
 				counter++
 			}

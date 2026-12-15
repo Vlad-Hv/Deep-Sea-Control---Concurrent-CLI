@@ -10,4 +10,5 @@ type Task interface {
 	MarkAs(string)
 	ReturnStatus() string
 	ReturnLimitTime() time.Duration
+	Cancel()
 }
