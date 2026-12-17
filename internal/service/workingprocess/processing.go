@@ -21,7 +21,13 @@ func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, d
 				select {
 				case <-ctx.Done():
 					mu.Lock()
-					finishStatus = "full context timeout"
+					switch ctx.Err() {
+					case context.Canceled:
+						finishStatus = "All done"
+
+					case context.DeadlineExceeded:
+						finishStatus = "full context timeout"
+					}
 					mu.Unlock()
 					return
 
@@ -44,7 +50,13 @@ func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, d
 							finishStatus = "full context timeout"
 
 						case <-ctx.Done():
-							finishStatus = "full context timeout"
+							switch ctx.Err() {
+							case context.Canceled:
+								finishStatus = "All done"
+
+							case context.DeadlineExceeded:
+								finishStatus = "full context timeout"
+							}
 						}
 
 						return
@@ -52,7 +64,13 @@ func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, d
 					select {
 					case <-ctx.Done():
 						mu.Lock()
-						finishStatus = "full context timeout"
+						switch ctx.Err() {
+						case context.Canceled:
+							finishStatus = "All done"
+
+						case context.DeadlineExceeded:
+							finishStatus = "full context timeout"
+						}
 						mu.Unlock()
 						return
 
@@ -76,9 +94,8 @@ func Process(s *service.Service, taskList <-chan *tasks.Task, IDch <-chan int, d
 							result = processing(task, ID, taskCtx, cancel, s.GetMutex())
 							cancel()
 						}
-						mu.Lock()
+
 						s.SaveResult(result)
-						mu.Unlock()
 					}
 				}
 
@@ -103,13 +120,23 @@ sender:
 
 			select {
 			case <-ctx.Done():
-				close(timeout)
+				switch ctx.Err() {
+				case context.Canceled:
+
+				case context.DeadlineExceeded:
+					close(timeout)
+				}
 				return
 
 			case tasks <- task:
 				select {
 				case <-ctx.Done():
-					close(timeout)
+					switch ctx.Err() {
+					case context.Canceled:
+
+					case context.DeadlineExceeded:
+						close(timeout)
+					}
 					return
 
 				case IDch <- ID:

@@ -36,3 +36,13 @@ func (s *TaskStorage) TasksStatus() (map[int]string, error) {
 
 	return conditions, nil
 }
+
+func (s *TaskStorage) MissionReport(otherTasks map[int]tasks.Task) {
+	for _, tasks := range s.Tasks {
+		for ID, task := range tasks {
+			if (*task).ReturnStatus() == "created" || (*task).ReturnStatus() == "canceled" {
+				otherTasks[ID] = *task
+			}
+		}
+	}
+}

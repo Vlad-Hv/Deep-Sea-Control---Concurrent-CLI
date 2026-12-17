@@ -1,6 +1,9 @@
 package ui
 
-import "fmt"
+import (
+	"control/internal/service/tasks/types"
+	"fmt"
+)
 
 func Menu() {
 	fmt.Println("=== DEEP SEA CONTROL ===")
@@ -36,6 +39,16 @@ func PrintTasksStatus(tasksStatus map[int]string) {
 	for ID, task := range tasksStatus {
 		fmt.Printf("%v: %v\n", ID, task)
 	}
+}
+
+func ResultReport(status types.Result, result string) {
+	fmt.Println("ID:", status.ID)
+	fmt.Println("Result:", result)
+	fmt.Println("Status:", status.Status, "\n")
+}
+
+func MissionReport() {
+	fmt.Println("===Mission Report===")
 }
 
 func getID() {
