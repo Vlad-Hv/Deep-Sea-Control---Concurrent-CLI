@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"sync"
-	"time"
 )
 
 func Save(s *service.Service) error {
@@ -62,7 +61,7 @@ func Save(s *service.Service) error {
 	return nil
 }
 
-func work(s *service.Service) string {
+func work(s *service.Service, ctx context.Context, cancel context.CancelFunc) string {
 	var status string
 	tasks := make(chan *tasks.Task)
 	IDch := make(chan int)
@@ -75,8 +74,6 @@ func work(s *service.Service) string {
 		status = "task list is empty"
 		return status
 	}
-	start := time.Now()
-	ctx, cancel := context.WithTimeout(context.Background(), 100000*time.Millisecond)
 	defer cancel()
 	wg.Go(func() {
 		process.Sender(tasks, taskStorage, IDch, done, timeout, ctx)
@@ -87,7 +84,6 @@ func work(s *service.Service) string {
 	})
 
 	wg.Wait()
-	fmt.Println("result: ", time.Since(start))
 
 	return status
 }
@@ -131,4 +127,26 @@ func cancelTaskByID(s *service.Service) error {
 	}
 
 	return nil
+}
+
+func missionReport(s *service.Service) {
+	done, timeout, other := s.MissionReport()
+	var amount string
+	results := [][]types.Result{
+		done,
+		timeout,
+		other,
+	}
+
+	ui.MissionReport()
+	for _, resultStorage := range results {
+		for _, result := range resultStorage {
+			if result.Status == "done" {
+				amount = fmt.Sprint(result.Result)
+			} else {
+				amount = "-"
+			}
+			ui.ResultReport(result, amount)
+		}
+	}
 }

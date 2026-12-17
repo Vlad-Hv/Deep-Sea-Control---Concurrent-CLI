@@ -1,15 +1,19 @@
 package execution
 
 import (
+	"context"
 	"control/internal/service"
 	"control/internal/ui"
 	"fmt"
 	"sync"
+	"time"
 )
 
 func Start(s *service.Service) {
 	var isWorking bool
 	var mu sync.Mutex
+	var wg sync.WaitGroup
+	cancelCtx, cancel := context.WithCancel(context.Background())
 	for {
 		ui.Menu()
 		option, err := ui.MenuOption()
@@ -20,6 +24,8 @@ func Start(s *service.Service) {
 		}
 
 		if option == 6 {
+			cancel()
+			wg.Wait()
 			ui.Exit()
 			return
 		}
@@ -38,15 +44,16 @@ func Start(s *service.Service) {
 				fmt.Println(err)
 				mu.Unlock()
 			} else {
-				go func() {
+				wg.Go(func() {
 					isWorking = true
 					mu.Unlock()
-					status = work(s)
+					ctx, cancel := context.WithTimeout(cancelCtx, 100000*time.Millisecond)
+					status = work(s, ctx, cancel)
 					ui.PrintStatus(status)
 					mu.Lock()
 					isWorking = false
 					mu.Unlock()
-				}()
+				})
 			}
 
 		case 3:
@@ -62,6 +69,10 @@ func Start(s *service.Service) {
 				fmt.Println(err)
 				continue
 			}
+
+		case 5:
+			missionReport(s)
+
 		default:
 			ui.IncorrectOption()
 		}
